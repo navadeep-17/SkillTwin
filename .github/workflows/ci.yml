@@ -13,7 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
+      - run: node --import tsx --test tests/env-configuration.test.mjs
       - run: node --check scripts/career-feature-qa.mjs
       - run: npm run typecheck:core
       - run: npm run test:core
@@ -63,6 +64,9 @@ jobs:
       - run: node --import tsx --test tests/sparks-mvp.test.mjs
       - run: npm run typecheck
       - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: offline-build-placeholder
       - run: node scripts/career-auth-guard-smoke.mjs
       - name: Verify standalone runtime and Docker image
         run: |

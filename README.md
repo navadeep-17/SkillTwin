@@ -304,7 +304,7 @@ scripts/
 ```bash
 git clone https://github.com/navadeep-17/SkillTwin.git
 cd SkillTwin
-npm install
+npm ci
 ```
 
 ### 2. Configure environment
@@ -314,6 +314,12 @@ Copy the template:
 ```bash
 cp .env.example .env.local
 ```
+
+Supabase URL and publishable key are required; the application no longer supplies
+production defaults. Use a local or isolated development project for testing.
+Do not put production values in `.env.local`. Offline checks can use an explicit
+non-routable placeholder URL and publishable key, but never run authenticated or
+write-based tests against placeholders or an unverified database.
 
 Set the required values:
 

@@ -31,9 +31,9 @@ test("Gemini embeddings reject incompatible models and invalid dimensions", asyn
   finally { globalThis.fetch=previous; }
 });
 
-test("local-only selection never constructs the Gemini embedding provider", () => {
+test("retired local-only selection explicitly fails without contacting Gemini", () => {
   const previous=process.env.AI_PROVIDER;
   process.env.AI_PROVIDER="ollama";
-  try { assert.equal(getEmbeddingProvider().constructor.name,"OllamaEmbeddingProvider"); }
+  try { assert.throws(()=>getEmbeddingProvider(),/AI_PROVIDER_UNSUPPORTED/); }
   finally { if(previous===undefined)delete process.env.AI_PROVIDER;else process.env.AI_PROVIDER=previous; }
 });

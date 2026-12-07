@@ -81,7 +81,7 @@ export function OrbitExplore({roles,activeRoleVersionId=null,sampleOnly=false}:P
       <div className="oe-hero-art" aria-hidden="true"><div className="oe-orbit-ring oe-orbit-a"/><div className="oe-orbit-ring oe-orbit-b"/><div className="oe-planet oe-planet-a"/><div className="oe-planet oe-planet-b"/><div className="oe-planet oe-planet-c"/><div className="oe-planet oe-planet-center"><Sparkles size={31}/></div></div>
     </header>
     {sampleOnly&&<div className="oe-demo-banner">Fictional career catalog preview — no real learner records or goal updates.</div>}
-    <div className="oe-stat-line"><div><Compass size={17}/><strong>{roles.length}</strong> current career models</div><div><Layers3 size={17}/><strong>{families.length-1}</strong> families represented</div><Link href="/occupations">Browse occupation atlas <ArrowUpRight size={15}/></Link></div>
+    <div className="oe-stat-line"><div><Compass size={17}/><strong>{roles.length}</strong> current career models</div><div><Layers3 size={17}/><strong>{families.length-1}</strong> families represented</div></div>
     <div className="oe-layout">
       <aside className="oe-catalog" aria-label="Career catalog">
         <div className="oe-catalog-head"><h2>Find your orbit</h2><small>Search roles or competencies</small></div>
@@ -106,7 +106,6 @@ export function OrbitExplore({roles,activeRoleVersionId=null,sampleOnly=false}:P
             <div className="oe-role-actions">
               {sampleOnly?<span className="oe-disabled-cta">Sample only — no goal changes</span>:
                 <Link href={"/orbit-onboarding?role="+encodeURIComponent(selected.id)}>Explore this career goal <ArrowRight size={16}/></Link>}
-              <Link href="/occupations">Occupation atlas <ArrowUpRight size={15}/></Link>
             </div>
           </div>
           <div className="oe-detail-stats"><div><Target size={17}/><small>Modeled requirements</small><strong>{selected.requirementCount}</strong></div><div><BookOpen size={17}/><small>Skills already recorded</small><strong>{selected.documentedCount}<em> / {selected.requirementCount}</em></strong></div></div>

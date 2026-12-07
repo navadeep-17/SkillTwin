@@ -56,10 +56,7 @@ export async function GET() {
     }
   }
 
-  const aiConfigured =
-    env.AI_PROVIDER === "gemini"
-      ? Boolean(env.GEMINI_API_KEY)
-      : env.AI_PROVIDER === "ollama" ? Boolean(env.OLLAMA_MODEL?.trim()) : false;
+  const aiConfigured = env.AI_PROVIDER === "gemini" && Boolean(env.GEMINI_API_KEY);
 
   const requiredReady =
     database === "ready"

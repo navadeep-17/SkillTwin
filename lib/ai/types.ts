@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-export type AiProviderName = "gemini" | "ollama";
+export type AiProviderName = "gemini";
 
 export type StructuredGenerationInput<T> = {
   purpose: string;

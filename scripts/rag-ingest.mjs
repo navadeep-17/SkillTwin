@@ -14,8 +14,9 @@ function verifyIsolatedDatabase() {
       || !process.env.RAG_INGEST_EXPECTED_HOST || url.hostname !== process.env.RAG_INGEST_EXPECTED_HOST)) {
     throw new Error("RAG ingestion is restricted to a loopback or explicitly verified development database");
   }
-  if ((process.env.AI_PROVIDER === "ollama" && !process.env.RAG_EMBED_MODEL?.trim())
-    || (process.env.AI_PROVIDER !== "ollama" && !process.env.GEMINI_API_KEY?.trim()))
+  if (process.env.AI_PROVIDER && process.env.AI_PROVIDER !== "gemini")
+    throw new Error("Unsupported embedding provider; no cloud fallback is allowed");
+  if (!process.env.GEMINI_API_KEY?.trim())
     throw new Error("The selected embedding provider is not configured");
 }
 

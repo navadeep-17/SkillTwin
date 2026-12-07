@@ -16,8 +16,9 @@ jobs:
       - run: npm ci
       - run: node --import tsx --test tests/env-configuration.test.mjs
       - run: node --conditions=react-server --import tsx --test tests/ai-gateway.test.mjs
-      - run: node --conditions=react-server --import tsx --test tests/rag-mentor.test.mjs tests/rag-embedding.test.mjs
+      - run: node --conditions=react-server --import tsx --test tests/rag-mentor.test.mjs
       - run: node --conditions=react-server --import tsx --test tests/rag-gemini-embedding.test.mjs
+      - run: node --test tests/product-simplification.test.mjs
       - run: node --import tsx --test tests/rag-ingest-safety.test.mjs
       - run: node --import tsx scripts/rag-evaluate-offline.mjs
       - run: node --check scripts/career-feature-qa.mjs
@@ -45,12 +46,8 @@ jobs:
       - run: node --import tsx --test tests/curated-learning-resources.test.mjs
       - run: node --import tsx --test tests/curated-video-resources.test.mjs
       - run: node --import tsx --test tests/learnlens-lessons.test.mjs
-      - run: node --import tsx --test tests/live-job-matching.test.mjs
-      - run: node --import tsx --test tests/ats-job-collector.test.mjs
       - run: node --test tests/certification-journey.test.mjs
       - run: node --test tests/certification-preparation.test.mjs
-      - run: node --test tests/arena-duel.test.mjs
-      - run: node --test tests/arena-ai-fallback.test.mjs
       - run: node --test tests/orbit-preview.test.mjs
       - run: node --test tests/project-defense.test.mjs
       - run: node --test tests/judge-demo-integrity.test.mjs

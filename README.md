@@ -10,7 +10,7 @@ For the optional read-only RAG learning mentor, see [RAG architecture and isolat
 
 Build a living model of your skills, compare it with a target career, follow an adaptive roadmap, validate what you know, and see exactly why your plan changes.
 
-[**Live App**](https://skilltwin-production.up.railway.app) · [**Demo**](https://skilltwin-production.up.railway.app/demo) · [**Architecture**](#architecture) · [**Local Setup**](#local-setup)
+[**Existing deployment**](https://skilltwin-production.up.railway.app) · [**Demo**](https://skilltwin-production.up.railway.app/demo) · [**Architecture**](#architecture) · [**Local Setup**](#local-setup)
 
 </div>
 
@@ -143,16 +143,16 @@ The product exposes:
 
 | Area | Purpose |
 |---|---|
-| **Home** | Readiness, evidence coverage, focus area, recent changes |
-| **Skills** | Interactive Skill Graph + evidence detail |
-| **Plan** | Adaptive roadmap and task progression |
-| **Practice** | Challenge Me assessments |
-| **Projects** | Project evidence + recommendations |
-| **Progress** | Readiness/evidence trends and SkillDelta history |
-| **Ask SkillTwin** | Grounded learner-state assistant |
-| **Activity** | Auditable agent events |
-| **Settings** | Learning constraints and preferences |
-| **Onboarding** | Target role + resume/manual evidence setup |
+| **Today** | Readiness, evidence coverage, focus area and recent changes |
+| **My Twin** | Skill estimates, confidence, graph and evidence detail |
+| **Journey** | Adaptive roadmap, integrated LearnLens resources and progress |
+| **Prove** | Adaptive assessments and Challenge My Twin |
+| **Explore** | Career discovery, role comparison and goal selection |
+| **Ask SkillTwin** | Globally available grounded assistant and flagged RAG mentor |
+
+Projects, Evidence Passport, reports and account settings remain available through the Orbit secondary menu. Certification and Occupation Atlas routes remain compatible for existing records but are no longer promoted in primary navigation. Arena 1v1, the standalone Focus extension and live-job fetching were retired from the active product; their historical database migrations and records were not removed. The existing deployment may not yet reflect this development branch.
+
+See [product simplification](docs/engineering/PRODUCT_SIMPLIFICATION.md) for the dependency and preservation inventory.
 
 ---
 
@@ -345,12 +345,11 @@ GEMINI_API_KEY=...
 DEMO_RESET_SECRET=...
 ```
 
-For opt-in local AI, set `AI_PROVIDER=ollama`, choose an installed
-`OLLAMA_MODEL`, and optionally set `OLLAMA_BASE_URL` (default
-`http://127.0.0.1:11434`). This phase accepts loopback HTTP endpoints only.
-It never falls back from Ollama to Gemini. With Ollama selected, the
-low-latency Journey Chat tool selector uses its deterministic fallback.
-See [AI gateway](docs/engineering/AI_GATEWAY.md) for provider coverage and limits.
+Gemini is the supported AI provider. The retired `AI_PROVIDER=ollama` value is
+rejected explicitly rather than silently sending learner data to Gemini.
+For a development demo without Sparks charges, set
+`SKILLTWIN_SPARKS_CHARGING_ENABLED=false`; production charging settings are not changed.
+See [AI gateway](docs/engineering/AI_GATEWAY.md) for the current boundary.
 
 > Never commit database passwords, service-role keys, Gemini keys, reset secrets, or local environment files.
 

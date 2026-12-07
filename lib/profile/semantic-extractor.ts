@@ -208,8 +208,7 @@ export async function extractSemanticSkillEvidence(input: {
         rawSkillName: skill.canonicalName,
         mappingMethod: "ai_catalog_selection",
         extractionConfidence: proposed.extractionConfidence,
-        semanticExtractor: process.env.AI_PROVIDER === "ollama"
-          ? "ollama-structured" : "gemini-interactions-structured"
+        semanticExtractor: "gemini-interactions-structured"
       },
       idempotencyKey:
         "resume-ai:" + input.documentId + ":v" + input.documentVersion + ":" + block.id + ":" + skill.id

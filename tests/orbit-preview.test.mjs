@@ -278,7 +278,8 @@ test("Orbit integration preserves newer main certifications and deployment setup
   assert.ok(read("next.config.ts").includes('output: "standalone"'));
   assert.ok(read("supabase/migrations/0026_user_certification_journey.sql").includes("user_certification_goals"));
   assert.ok(middleware.includes('"/certifications"') && middleware.includes('"/orbit-skills"'));
-  assert.ok(nav.includes('href="/certifications"') && nav.includes('href="/certifications/journey"'));
+  assert.ok(!nav.includes('href="/certifications"') && !nav.includes('href="/certifications/journey"'),
+    "retained certification routes should not crowd primary Orbit navigation");
   assert.ok(nav.includes('href="/journey"') && nav.includes("<LogoutButton"));
   assert.ok(orbitCSS.includes(".orbit-preview-menu"));
   assert.ok(chrome.includes('pathname.startsWith("/orbit-")'));
@@ -330,8 +331,8 @@ test("Orbit default navigation and authentication follow SERVER rollout state, n
   const orbitNav=read("components/orbit/orbit-preview-nav.tsx");
   assert.ok(overview.includes('query.classic !== "1"') && overview.includes('redirect("/orbit-beta")'),
     "Old dashboard bookmarks should land on Orbit by default");
-  assert.ok(orbitNav.includes('href="/overview?classic=1"'),
-    "The explicit classic-view fallback must not loop back to Orbit");
+  assert.ok(!orbitNav.includes('href="/overview?classic=1"'),
+    "The public classic interface switch is retired; bookmarked routes remain compatible");
 });
 
 
@@ -358,7 +359,7 @@ test("Orbit secondary features remain authenticated, use a shared shell and pres
   assert.ok(bridgeCss.includes(".osw-content"),"Preserve readable native legacy forms in accessible island");
   assert.ok(nav.includes('href="/project-defense"') && nav.includes('href="/passport"'));
   assert.ok(nav.includes('href="/orbit-activity"') && nav.includes('href="/orbit-settings"'));
-  assert.ok(nav.includes('href="/overview?classic=1"'));
+  assert.ok(!nav.includes('href="/overview?classic=1"'));
   assert.ok(fixture.includes("Fictional demonstration"));
   assert.ok(qa.includes('"/orbit-lab/workspaces-demo"'));
 });

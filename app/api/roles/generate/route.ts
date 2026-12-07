@@ -100,7 +100,7 @@ export async function POST(request: Request) {
     const runRows = rows(await sql.unsafe(
       "insert into public.role_generation_runs(user_id,requested_role_name,requested_level,goal_description,status,provider,model_version) values ($1::uuid,$2,$3,$4,'RUNNING',$5,'configured') returning id",
       [user.id, parsed.data.name, parsed.data.level, parsed.data.description,
-        process.env.AI_PROVIDER === "ollama" ? "OLLAMA" : "GEMINI"]
+        "GEMINI"]
     ));
     generationRunId = String(runRows[0].id);
 

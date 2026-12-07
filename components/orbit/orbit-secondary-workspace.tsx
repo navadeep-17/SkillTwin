@@ -37,7 +37,6 @@ export function findOrbitSecondaryWorkspace(pathname:string):Workspace|null {
   )??null;
 }
 const quickLinks=[
-  {path:"/certifications",label:"Certifications",icon:Award},
   {path:"/projects",label:"Projects",icon:FolderKanban},
   {path:"/project-defense",label:"Project Defense",icon:FileCode2},
   {path:"/passport",label:"Passport",icon:ScrollText},

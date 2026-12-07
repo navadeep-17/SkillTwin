@@ -85,7 +85,7 @@ test("recommendations use owner-scoped read-only inputs and link out to issuers"
   assert.match(ui,/target="_blank" rel="noopener noreferrer"/);
   assert.match(ui,/Official exam and preparation/);
   assert.match(ui,/No evidence-backed shortlist yet/);
-  assert.match(nav, /href: "\/certifications"/);
+  assert.doesNotMatch(nav, /href: "\/certifications"/, "retained history is not primary navigation");
   assert.ok(middleware.includes('"/certifications"'));
   assert.doesNotMatch(api,/export async function POST|insert\s+into|update public/i);
 });

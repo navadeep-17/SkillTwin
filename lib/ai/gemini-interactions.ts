@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { getServerEnv } from "@/lib/config/env";
 import { classifyGeminiPlannerHttpError } from "@/lib/domain/gemini-planner-http-error";
+import { AiProviderError, boundedAiTimeout } from "@/lib/ai/errors";
 
 type InteractionResponse = {
   status?: string;
@@ -24,16 +25,9 @@ function outputText(response: InteractionResponse) {
 }
 
 function compactIssue(error: unknown) {
-  if (error instanceof z.ZodError) {
-    return error.issues
-      .slice(0, 6)
-      .map(issue => (issue.path.length ? issue.path.join(".") + ": " : "") + issue.message)
-      .join("; ")
-      .slice(0, 700);
-  }
-
-  if (error instanceof SyntaxError) return "Output was not valid JSON.";
-  return error instanceof Error ? error.message.slice(0, 700) : String(error).slice(0, 700);
+  // Zod paths and provider text can contain learner content. Only fixed codes
+  // may enter a repair prompt or surfaced error.
+  return error instanceof SyntaxError ? "invalid_json" : "schema_validation_failed";
 }
 
 export class GeminiStructuredClient {
@@ -49,9 +43,10 @@ export class GeminiStructuredClient {
     const apiKey = env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("GEMINI_API_KEY_MISSING");
 
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    let response: Response;
+    try { response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
-      signal: input.timeoutMs ? AbortSignal.timeout(input.timeoutMs) : undefined,
+      signal: AbortSignal.timeout(boundedAiTimeout(input.timeoutMs ?? env.AI_TIMEOUT_MS)),
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey
@@ -71,16 +66,22 @@ export class GeminiStructuredClient {
           schema: input.jsonSchema
         }
       })
-    });
+    }); } catch (error) {
+      if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new AiProviderError("AI_TIMEOUT");
+      throw new AiProviderError("AI_NETWORK_FAILURE");
+    }
 
     if (!response.ok) {
-      const body = await response.text().catch(() => "");
-      throw new Error("GEMINI_INTERACTION_FAILED:" + response.status + ":" + body.slice(0, 300));
+      const reason = response.status === 429 ? "rate_limited"
+        : response.status === 401 || response.status === 403 ? "access_denied"
+        : response.status === 404 ? "model_unavailable"
+        : response.status >= 500 ? "upstream_unavailable" : "invalid_request";
+      throw new Error("GEMINI_INTERACTION_FAILED:" + response.status + ":" + reason);
     }
 
     const interaction = await response.json() as InteractionResponse;
     if (interaction.status && interaction.status !== "completed") {
-      throw new Error("GEMINI_INTERACTION_INCOMPLETE:" + interaction.status);
+      throw new Error("GEMINI_INTERACTION_INCOMPLETE:non_completed");
     }
 
     const text = outputText(interaction);
@@ -107,12 +108,13 @@ export class GeminiStructuredClient {
     const model = process.env.SKILLTWIN_READ_PLANNER_MODEL?.trim() || "gemini-3.5-flash-lite";
     if (!/^[A-Za-z0-9._-]{5,80}$/.test(model)) throw new Error("GEMINI_READ_PLANNER_MODEL_INVALID");
 
-    const response = await fetch(
+    let response: Response;
+    try { response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/"
         + encodeURIComponent(model) + ":generateContent",
       {
         method: "POST",
-        signal: AbortSignal.timeout(input.timeoutMs ?? 9000),
+        signal: AbortSignal.timeout(boundedAiTimeout(input.timeoutMs ?? 9000)),
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": env.GEMINI_API_KEY
@@ -130,7 +132,10 @@ export class GeminiStructuredClient {
           }
         })
       }
-    );
+    ); } catch (error) {
+      if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new AiProviderError("AI_TIMEOUT");
+      throw new AiProviderError("AI_NETWORK_FAILURE");
+    }
     // Never surface provider response text or credential-bearing headers in logs.
     if (!response.ok) {
       // Classify in memory, never log or surface the provider's raw error.
@@ -157,17 +162,25 @@ export class GeminiStructuredClient {
     validator: z.ZodType<T>;
     timeoutMs?: number;
     maxOutputTokens?: number;
+    onRepair?: () => void;
   }): Promise<T | null> {
     const env = getServerEnv();
     if (!env.GEMINI_API_KEY) return null;
 
+    const deadline = Date.now() + boundedAiTimeout(input.timeoutMs ?? env.AI_TIMEOUT_MS);
+    const remaining = () => {
+      const ms = deadline - Date.now();
+      if (ms <= 0) throw new AiProviderError("AI_TIMEOUT");
+      return ms;
+    };
     try {
-      return await this.request(input);
+      return await this.request({ ...input, timeoutMs: remaining() });
     } catch (error) {
       const repairable = error instanceof SyntaxError || error instanceof z.ZodError;
       if (!repairable) throw error;
 
       const issue = compactIssue(error);
+      input.onRepair?.();
       const repairPrompt =
         input.prompt
         + "\n\nThe previous structured-output attempt failed application validation. "
@@ -178,6 +191,7 @@ export class GeminiStructuredClient {
       try {
         return await this.request({
           ...input,
+          timeoutMs: remaining(),
           prompt: repairPrompt,
           systemInstruction:
             input.systemInstruction

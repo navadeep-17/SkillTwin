@@ -1,7 +1,7 @@
 import "server-only";
 import {z} from "zod";
 import {getSql} from "@/lib/db/postgres";
-import {getGeminiStructuredClient} from "@/lib/ai/gemini-interactions";
+import {getAiGateway} from "@/lib/ai/gateway";
 import {parseArenaState,type ArenaState,type ArenaTopic} from "@/lib/domain/arena";
 
 const answerSchema=z.object({answers:z.array(z.number().int().min(0).max(3)).length(5)}).strict();
@@ -44,7 +44,8 @@ export async function startAiAfterWait(userId:string):Promise<ArenaState>{
     const questions=rows.map(q=>({
       number:Number(q.question_no),prompt:String(q.prompt),options:q.options
     }));
-    const response=await getGeminiStructuredClient().generateJson({
+    const response=await getAiGateway().generateJson({
+      purpose:"arena_ai_opponent",
       systemInstruction:"You are a clearly labeled AI coding quiz opponent. Answer each multiple-choice "+
         "question independently, without an answer key or external tools. Choose one option index 0–3 "+
         "for each question. Return exactly five option indices, in order, without explanations.",

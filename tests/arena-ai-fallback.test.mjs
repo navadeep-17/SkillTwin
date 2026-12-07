@@ -51,7 +51,7 @@ test("20-second queue age is immutable under heartbeats; simultaneous real match
 test("model gets curated question text but never official keys; failures become solo, not fake AI",()=>{
   const service=read("lib/services/arena/arena-ai-service.ts");
   assert.match(service,/select question_no,prompt,options from public\.arena_questions/);
-  assert.match(service,/getGeminiStructuredClient\(\)\.generateJson/);
+  assert.match(service,/getAiGateway\(\)\.generateJson/);
   assert.match(service,/response\?\.answers\?\?null/);
   assert.match(service,/mode=\$\{aiPicks\?"AI":"SOLO"\}/);
   assert.match(service,/mode='SOLO',started_at=clock_timestamp\(\)/);

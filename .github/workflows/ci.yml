@@ -15,6 +15,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: node --import tsx --test tests/env-configuration.test.mjs
+      - run: node --conditions=react-server --import tsx --test tests/ai-gateway.test.mjs
       - run: node --check scripts/career-feature-qa.mjs
       - run: npm run typecheck:core
       - run: npm run test:core

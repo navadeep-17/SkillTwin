@@ -2,6 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { getSql } from "@/lib/db/postgres";
 import { getGeminiStructuredClient } from "@/lib/ai/gemini-interactions";
+import { classifyAiError } from "@/lib/ai/errors";
+import { logInference } from "@/lib/ai/metrics";
 import { CERTIFICATION_CATALOG } from "@/lib/domain/certification-catalog";
 import {buildCertificationPreparationPlan} from "@/lib/domain/certification-preparation";
 import type {CertificationJourney} from "@/lib/domain/certification-journey";
@@ -72,6 +74,15 @@ export async function chooseReadTools(message:string,intent:AgentReadIntent):Pro
   tools:AgentReadTool[];mode:"gemini-read-plan-v1"|"deterministic-read-fallback-v1";
 }> {
   const fallback=()=>({tools:fallbackReadTools(intent),mode:"deterministic-read-fallback-v1" as const});
+  // The dedicated selector is Gemini-only. Local-only mode must never send a
+  // learner message to Gemini, even if a Gemini key also happens to be set.
+  if ((process.env.AI_PROVIDER ?? "gemini") !== "gemini") return fallback();
+  const startedAt=Date.now();
+  const record=(outcome:"success"|"unconfigured"|"error",errorCode?:string)=>{
+    try { logInference({provider:"gemini",model:process.env.SKILLTWIN_READ_PLANNER_MODEL?.trim()||"gemini-3.5-flash-lite",
+      purpose:"agent_read_tool_selection",latencyMs:Date.now()-startedAt,outcome,errorCode,repairCount:0}); }
+    catch { /* Logging must not change read-tool selection. */ }
+  };
   try {
     const result=await getGeminiStructuredClient().generateLowLatencyJson({
       systemInstruction:
@@ -100,6 +111,7 @@ export async function chooseReadTools(message:string,intent:AgentReadIntent):Pro
       timeoutMs:9000,
       maxOutputTokens:220
     });
+    record(result==null?"unconfigured":"success");
     const selected=validateReadPlan(result);
     if(!selected){
       console.warn("journey.agent.read.plan_fallback",{reason:result==null?"provider_unconfigured":"invalid_model_plan"});
@@ -110,6 +122,7 @@ export async function chooseReadTools(message:string,intent:AgentReadIntent):Pro
     const tools=includeRequiredReadTool(selected,readIntentRequires(intent));
     return {tools,mode:"gemini-read-plan-v1"};
   } catch(error) {
+    record("error",classifyAiError(error));
     console.warn("journey.agent.read.plan_fallback",{reason:plannerFailureKind(error)});
     return fallback();
   }

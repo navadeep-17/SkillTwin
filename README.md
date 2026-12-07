@@ -332,6 +332,7 @@ SUPABASE_DB_URL=postgresql://...
 
 AI_PROVIDER=gemini
 GEMINI_MODEL=<configured-model>
+AI_TIMEOUT_MS=30000
 DEMO_FALLBACK_ENABLED=true
 ```
 
@@ -341,6 +342,13 @@ Optional:
 GEMINI_API_KEY=...
 DEMO_RESET_SECRET=...
 ```
+
+For opt-in local AI, set `AI_PROVIDER=ollama`, choose an installed
+`OLLAMA_MODEL`, and optionally set `OLLAMA_BASE_URL` (default
+`http://127.0.0.1:11434`). This phase accepts loopback HTTP endpoints only.
+It never falls back from Ollama to Gemini. With Ollama selected, the
+low-latency Journey Chat tool selector uses its deterministic fallback.
+See [AI gateway](docs/engineering/AI_GATEWAY.md) for provider coverage and limits.
 
 > Never commit database passwords, service-role keys, Gemini keys, reset secrets, or local environment files.
 

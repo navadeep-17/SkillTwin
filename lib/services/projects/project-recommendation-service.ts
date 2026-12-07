@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { getSql } from "@/lib/db/postgres";
-import { getGeminiStructuredClient } from "@/lib/ai/gemini-interactions";
+import { getAiGateway } from "@/lib/ai/gateway";
 
 export const PROJECT_RECOMMENDER_VERSION = "project-recommender-d1";
 
@@ -190,7 +190,8 @@ export class ProjectRecommendationService {
     let recommendations: Array<z.infer<typeof recommendationSchema>> = fallbackRecommendations(String(context.role_name), gaps);
 
     try {
-      const ai = await getGeminiStructuredClient().generateJson({
+      const ai = await getAiGateway().generateJson({
+        purpose: "project_recommendation",
         systemInstruction:
           "You create small, buildable learning projects for SkillTwin. Use only supplied skillSlugs. "
           + "Projects must produce observable evidence through implementation, tests, artifacts, or evaluation. "

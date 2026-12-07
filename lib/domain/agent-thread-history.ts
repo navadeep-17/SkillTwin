@@ -1,6 +1,7 @@
 import { AGENT_READ_TOOLS } from "./agent-read-plan.js";
+import { knowledgeDocument } from "./rag-knowledge.js";
 
-export type ChatHistoryRef={type:string;id:string;label:string};
+export type ChatHistoryRef={type:string;id:string;label:string;url?:string};
 export type ChatHistoryMessage={
   id:string;role:"USER"|"ASSISTANT";content:string;
   refs:ChatHistoryRef[];agentMode:string|null;readTools:string[];
@@ -39,13 +40,20 @@ export function hydrateChatMessages(rawRows:Record<string,unknown>[]):ChatHistor
     const parsedRefs=parseJson(row.entity_refs);
     const refs:ChatHistoryRef[]=Array.isArray(parsedRefs)?parsedRefs.slice(0,20)
       .filter((ref):ref is Record<string,unknown>=>ref&&typeof ref==="object"&&!Array.isArray(ref))
-      .filter(ref=>typeof ref.type==="string"&&uuid(ref.id)&&typeof ref.label==="string")
-      .map(ref=>({type:String(ref.type),id:String(ref.id),label:String(ref.label).slice(0,100)})):[];
+      .flatMap(ref=>{
+        if(ref.type==="knowledge_source"&&typeof ref.id==="string"){
+          const document=knowledgeDocument(ref.id);
+          return document?[{type:"knowledge_source",id:document.id,label:document.title,url:document.sourceUrl}]:[];
+        }
+        return typeof ref.type==="string"&&uuid(ref.id)&&typeof ref.label==="string"
+          ?[{type:String(ref.type),id:String(ref.id),label:String(ref.label).slice(0,100)}]:[];
+      }):[];
     const tools=Array.isArray(metadata.readTools)
       ?metadata.readTools.filter((name):name is string=>
           typeof name==="string"&&AGENT_READ_TOOLS.includes(name as typeof AGENT_READ_TOOLS[number]))
           .slice(0,3):[];
-    const mode=["gemini-read-plan-v1","deterministic-read-fallback-v1","deterministic-grounded-i1","confirmed-action-event-v1"]
+    const mode=["gemini-read-plan-v1","deterministic-read-fallback-v1","deterministic-grounded-i1","confirmed-action-event-v1",
+      "rag-mentor-v1","rag-insufficient-v1","rag-unavailable-v1"]
       .includes(String(metadata.generator))?String(metadata.generator):null;
     return [{
       id:row.id,

@@ -36,7 +36,8 @@ test("enhanced chat is opt-in, charged before AI and refunded on deterministic f
   const view=read("components/journey/journey-chat.tsx");
   assert.match(route,/enhanced: z.boolean\(\).default\(false\)/);
   assert.match(route,/reserveSparksUsage\(/);
-  assert.match(route,/agentMode==="gemini-read-plan-v1"/);
+  assert.match(route,/\["gemini-read-plan-v1","rag-mentor-v1"\]\.includes\(result\.message\.agentMode\)/);
+  assert.match(route,/finishSparksUsage\(user\.id,key,/);
   assert.match(route,/finishSparksUsage\(reserved.userId,reserved.key,false\)/);
   assert.match(agent,/input.enhanced && !isMutatingJourneyIntent/);
   assert.match(view,/Standard · Free/);

@@ -1,9 +1,11 @@
 import "server-only";
 import { getSql } from "@/lib/db/postgres";
-import { classifyJourneyIntent, findMentionedSkill, type JourneyIntent } from "@/lib/domain/journey-intent";
+import { classifyJourneyIntent, educationalSkill, findMentionedSkill, type JourneyIntent } from "@/lib/domain/journey-intent";
 import { buildTwinProofTrail } from "@/lib/domain/twin-challenge";
 import { isMutatingJourneyIntent, type AgentReadIntent } from "@/lib/domain/agent-read-plan";
 import { getAgentReadOrchestrator } from "@/lib/services/chat/agent-read-orchestrator";
+import type { AgentRef } from "@/lib/services/chat/agent-read-orchestrator";
+import { getMentorService } from "@/lib/rag/mentor";
 import { firstChatTitle, hydrateChatMessages, pendingChatAction } from "@/lib/domain/agent-thread-history";
 
 type Row = Record<string, unknown>;
@@ -29,11 +31,7 @@ function arrayOfStrings(value: unknown): string[] {
   return Array.isArray(parsed) ? parsed.map(String) : [];
 }
 
-export interface JourneyReference {
-  type: "skill" | "gap_snapshot" | "learning_plan" | "learning_task" | "plan_diff" | "assessment";
-  id: string;
-  label: string;
-}
+export type JourneyReference = AgentRef | { type: "knowledge_source"; id: string; label: string; url: string };
 
 export interface ChatActionProposal {
   id: string;
@@ -43,7 +41,7 @@ export interface ChatActionProposal {
   expiresAt: string;
 }
 
-function ref(type: JourneyReference["type"], row: Row, label: string): JourneyReference {
+function ref(type: AgentRef["type"], row: Row, label: string): AgentRef {
   return { type, id: String(row.id), label };
 }
 
@@ -64,19 +62,26 @@ export class JourneyChatService {
       [threadId,input.userId,firstChatTitle(input.message)]
     );
 
-    const context = await this.context(input.userId, input.message);
+    const mentorEnabled=input.enhanced && process.env.SKILLTWIN_RAG_MENTOR_ENABLED==="true"
+      && intent==="EDUCATIONAL_HELP";
+    let mentorRun:Awaited<ReturnType<ReturnType<typeof getMentorService>["answer"]>>|null=null;
+    if (mentorEnabled) {
+      try { mentorRun=await getMentorService().answer(input.userId,input.message,educationalSkill(input.message)); }
+      catch { /* Existing deterministic assistant remains available. */ }
+    }
+    const context=mentorRun?null:await this.context(input.userId,input.message);
     // Model selection only applies to read-only requests. Every mutation still
     // uses the existing confirmation-gated deterministic proposal workflow.
     let readRun: Awaited<ReturnType<ReturnType<typeof getAgentReadOrchestrator>["run"]>> | null = null;
-    if (input.enhanced && !isMutatingJourneyIntent(intent)) {
+    if (!mentorEnabled && input.enhanced && !isMutatingJourneyIntent(intent)) {
       try {
         readRun = await getAgentReadOrchestrator().run({
           userId:input.userId,
           message:input.message,
           intent:intent as AgentReadIntent,
-          context,
+          context:context!,
           readAssessmentProof:async ()=>{
-            const proof=await this.explainAssessment(input.userId,context.mentionedSkill);
+            const proof=await this.explainAssessment(input.userId,context!.mentionedSkill);
             return {content:proof.content,refs:proof.refs};
           }
         });
@@ -86,7 +91,7 @@ export class JourneyChatService {
         });
       }
     }
-    const generated = readRun ?? await this.answer(intent, input.message, context, input.userId);
+    const generated = mentorRun ?? readRun ?? await this.answer(intent, input.message, context!, input.userId);
     let actionProposal: ChatActionProposal | null = null;
 
     if (generated.action) {
@@ -123,7 +128,7 @@ export class JourneyChatService {
         JSON.stringify({
           grounded: true,
           actionProposalId: actionProposal?.id ?? null,
-          generator: readRun?.meta.generator ?? "deterministic-grounded-i1",
+          generator: mentorRun?.meta.generator ?? readRun?.meta.generator ?? "deterministic-grounded-i1",
           readTools: readRun?.meta.readTools ?? [],
           durationMs: Date.now()-startedAt
         })
@@ -144,7 +149,7 @@ export class JourneyChatService {
         intent,
         refs: generated.refs,
         evidenceRefs: generated.evidenceRefs,
-        agentMode:readRun?.meta.generator ?? "deterministic-grounded-i1",
+        agentMode:mentorRun?.meta.generator ?? readRun?.meta.generator ?? "deterministic-grounded-i1",
         readTools:readRun?.meta.readTools ?? [],
         createdAt: new Date(String(assistantRows[0].created_at)).toISOString()
       },
@@ -291,7 +296,7 @@ export class JourneyChatService {
       return {
         content: "I cannot verify a completed assessment for " + skillName +
           " yet. I won't guess why your score or roadmap did or didn't change. Complete a challenge, then ask me to explain its recorded result.",
-        refs: [] as JourneyReference[],
+        refs: [] as AgentRef[],
         evidenceRefs: [] as string[],
         action: null
       };
@@ -362,7 +367,7 @@ export class JourneyChatService {
     );
     parts.push("The skill estimate and confidence are guidance, not a certification or hiring probability.");
 
-    const refs: JourneyReference[] = [
+    const refs: AgentRef[] = [
       {type:"assessment",id:assessmentId,label:"Completed " + String(outcome.canonical_name) + " assessment"},
       {type:"skill",id:assessedSkillId,label:String(outcome.canonical_name)}
     ];

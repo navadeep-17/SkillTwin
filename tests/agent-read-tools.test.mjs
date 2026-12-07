@@ -49,9 +49,10 @@ test("agent route cannot dispatch model-selected writes or substitute model user
   const read=(p)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
   const orchestrator=read("lib/services/chat/agent-read-orchestrator.ts");
   const service=read("lib/services/chat/journey-chat-service.ts");
-  assert.match(service,/if \(input.enhanced && !isMutatingJourneyIntent\(intent\)\)/);
+  assert.match(service,/if \(!mentorEnabled && input.enhanced && !isMutatingJourneyIntent\(intent\)\)/);
+  assert.match(service,/intent==="EDUCATIONAL_HELP"/);
   assert.match(service,/readAssessmentProof:async \(\)=>/);
-  assert.match(service,/generator: readRun\?\.meta\.generator/);
+  assert.match(service,/generator: mentorRun\?\.meta\.generator \?\? readRun\?\.meta\.generator/);
   assert.match(orchestrator,/validateReadPlan\(result\)/);
   assert.match(orchestrator,/timeoutMs:9000/);
   assert.match(orchestrator,/generateLowLatencyJson/);

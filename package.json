@@ -20,7 +20,8 @@
     "qa:db": "node scripts/database-security-qa.mjs",
     "qa:contracts": "node scripts/spec-contract-qa.mjs",
     "qa:scoring-a2:offline": "npm run build:core && node --test tests/assessment-scoring-guardrails.test.mjs tests/scoring-evidence-gap-integration.test.mjs",
-    "qa:scoring-a2:staging": "node scripts/scoring-a2-staging-auth-qa.mjs"
+    "qa:scoring-a2:staging": "node scripts/scoring-a2-staging-auth-qa.mjs",
+    "rag:ingest:isolated": "node --conditions=react-server --import tsx scripts/rag-ingest.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

@@ -1,0 +1,22 @@
+[
+  {"question":"How do Python function arguments and return values work?","documentId":"rag-python-functions-v1"},
+  {"question":"Why did a local Python name not update my global variable?","documentId":"rag-python-scope-v1"},
+  {"question":"When should I use a Python list comprehension?","documentId":"rag-python-iteration-v1"},
+  {"question":"How should I handle ValueError when parsing integers in Python?","documentId":"rag-python-errors-v1"},
+  {"question":"How do SELECT WHERE and ORDER BY work in SQL?","documentId":"rag-sql-select-v1"},
+  {"question":"What is the difference between INNER JOIN and LEFT JOIN?","documentId":"rag-sql-joins-v1"},
+  {"question":"When should SQL use GROUP BY instead of HAVING?","documentId":"rag-sql-group-v1"},
+  {"question":"Why use transactions when writing related SQL rows?","documentId":"rag-sql-transactions-v1"},
+  {"question":"What variables does a JavaScript closure retain?","documentId":"rag-js-closures-v1"},
+  {"question":"Does await block the event loop in JavaScript?","documentId":"rag-js-async-v1"},
+  {"question":"Why prefer strict equality to loose equality in JavaScript?","documentId":"rag-js-equality-v1"},
+  {"question":"When should I use map filter and reduce on arrays?","documentId":"rag-js-arrays-v1"},
+  {"question":"What is a resource URL in a REST API?","documentId":"rag-rest-resources-v1"},
+  {"question":"What does idempotency mean for PUT and retries?","documentId":"rag-rest-methods-v1"},
+  {"question":"Which HTTP status should indicate a conflict?","documentId":"rag-rest-status-v1"},
+  {"question":"How does cursor pagination differ from offset pagination?","documentId":"rag-rest-pagination-v1"},
+  {"question":"How can I find customers without matching orders?","documentId":"rag-sql-joins-v1"},
+  {"question":"What happens when fetch receives an HTTP error?","documentId":"rag-js-async-v1"},
+  {"question":"Should I catch every Python exception and return success?","documentId":"rag-python-errors-v1"},
+  {"question":"Can GET change server state in a REST API?","documentId":"rag-rest-methods-v1"}
+]

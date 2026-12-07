@@ -4,6 +4,8 @@
 
 # SkillTwin
 
+For the optional read-only RAG learning mentor, see [Phase 3 architecture and isolated setup](docs/engineering/RAG_ARCHITECTURE.md). It is disabled by default and requires a verified isolated pgvector database, a local 768-dimensional Ollama embedding model, and explicit environment configuration.
+
 ### An evidence-backed adaptive learning agent that evolves as you do.
 
 Build a living model of your skills, compare it with a target career, follow an adaptive roadmap, validate what you know, and see exactly why your plan changes.

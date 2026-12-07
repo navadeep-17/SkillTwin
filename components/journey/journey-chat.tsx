@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowUp, CheckCircle2, History, LoaderCircle, Plus, Sparkles, Zap } from "lucide-react";
 
-type Ref = { type: string; id: string; label: string };
+type Ref = { type: string; id: string; label: string; url?: string };
 
 type Message = {
   id: string;
@@ -34,6 +34,7 @@ const starters = [
   "Explain my latest assessment",
   "Why didn't my roadmap change after my assessment?",
   "Explain my biggest skill gap"
+  ,"Explain SQL joins"
 ];
 
 export function JourneyChat({ compact = false }: { compact?: boolean }) {
@@ -327,7 +328,7 @@ export function JourneyChat({ compact = false }: { compact?: boolean }) {
                   : "rounded-2xl rounded-bl-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700"
               }
             >
-              {message.content}
+                  <span className="whitespace-pre-line">{message.content}</span>
             </div>
             {message.role === "ASSISTANT" && message.readTools?.length ? (
               <p className="mt-1.5 text-[11px] text-slate-500">
@@ -343,7 +344,11 @@ export function JourneyChat({ compact = false }: { compact?: boolean }) {
             {message.role === "ASSISTANT" && message.refs?.length ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {message.refs.map(reference => (
-                  <span
+                  reference.type==="knowledge_source" && reference.url?.startsWith("https://") ? <a
+                    key={reference.type + ":" + reference.id}
+                    href={reference.url} target="_blank" rel="noopener noreferrer"
+                    className="rounded-full border border-brand-200 bg-white px-2.5 py-1 text-[11px] font-medium text-brand-700 underline"
+                  >{reference.label} ↗</a> : <span
                     key={reference.type + ":" + reference.id}
                     className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500"
                     title={reference.type + ":" + reference.id}

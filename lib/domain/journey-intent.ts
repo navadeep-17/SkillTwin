@@ -6,6 +6,7 @@ export type JourneyIntent =
   | "READINESS"
   | "SKILL_STATUS"
   | "CERTIFICATION_PREP"
+  | "EDUCATIONAL_HELP"
   | "UNDO_ROADMAP_CHANGE"
   | "START_ASSESSMENT"
   | "GENERATE_PLAN"
@@ -41,10 +42,24 @@ export function classifyJourneyIntent(message: string): JourneyIntent {
 
   if (/\bwhy\b.*\b(roadmap|plan)\b.*\b(change|changed|update|updated)\b/.test(text)
     || /\bwhy did.*change\b/.test(text)) return "WHY_ROADMAP_CHANGED";
+  const educational = /\b(teach|explain|understand|learn|exercise|example|how does|what is)\b/.test(text);
+  if (educational && (educationalSkill(text) || /\b(weak concept|concept exercise)\b/.test(text))
+    && !/\bmy\b.*\b(skill level|confidence|readiness|gap|capability|score)\b/.test(text))
+    return "EDUCATIONAL_HELP";
   if (/\b(what next|next task|do next|learn next|focus on next|focus next|work on next|today|this week)\b/.test(text)) return "WHAT_NEXT";
   if (/\b(readiness|ready for|how ready)\b/.test(text)) return "READINESS";
   if (/\b(skill|confidence|capability|level|gap)\b/.test(text)) return "SKILL_STATUS";
   return "JOURNEY_SUMMARY";
+}
+
+/** Canonical pilot skill slugs only; no model-supplied taxonomy values. */
+export function educationalSkill(message:string):"python"|"sql"|"javascript"|"rest-api"|null {
+  const text=message.toLowerCase();
+  if (/\bpython\b/.test(text)) return "python";
+  if (/\b(sql|join|joins|postgres|query)\b/.test(text)) return "sql";
+  if (/\b(javascript|js|closure|closures|promise|promises)\b/.test(text)) return "javascript";
+  if (/\b(rest|http|api|apis|idempotency)\b/.test(text)) return "rest-api";
+  return null;
 }
 
 /** Match complete skill names, not substrings ("Java" must not match "JavaScript"). */

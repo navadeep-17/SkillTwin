@@ -56,9 +56,9 @@ export async function POST(request: Request) {
       enhanced: parsed.data.enhanced
     });
     if(reserved){
-      // Only bill successful Gemini-selected tool responses. A deterministic
-      // fallback remains free even when Enhanced AI was requested.
-      await finishSparksUsage(user.id,key,result.message.agentMode==="gemini-read-plan-v1");
+      // Only bill successful AI responses, including the flagged mentor.
+      // Deterministic and unavailable fallbacks remain free.
+      await finishSparksUsage(user.id,key,["gemini-read-plan-v1","rag-mentor-v1"].includes(result.message.agentMode));
       reserved=null;
     }
 

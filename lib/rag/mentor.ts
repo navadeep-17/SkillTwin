@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getSql } from "@/lib/db/postgres";
 import { getAiGateway, type AiGateway } from "@/lib/ai/gateway";
 import { resolveTrustedSources } from "@/lib/domain/rag-citations";
-import { OllamaEmbeddingProvider } from "@/lib/rag/embedding";
+import { getEmbeddingProvider } from "@/lib/rag/provider";
 import { PostgresKnowledgeRepository } from "@/lib/rag/repository";
 import { RetrievalService } from "@/lib/rag/retrieval";
 
@@ -123,6 +123,6 @@ export class MentorService {
 let service:MentorService|null=null;
 export function getMentorService():MentorService {
   if (!service) service=new MentorService(new PostgresMentorContextReader(),
-    new RetrievalService(new OllamaEmbeddingProvider(),new PostgresKnowledgeRepository()),getAiGateway());
+    new RetrievalService(getEmbeddingProvider(),new PostgresKnowledgeRepository()),getAiGateway());
   return service;
 }

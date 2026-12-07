@@ -5,23 +5,27 @@ import { chunkKnowledgeDocuments } from "../lib/domain/rag-chunking.ts";
 function verifyIsolatedDatabase() {
   if (process.env.RAG_INGEST_ISOLATED !== "YES") throw new Error("RAG_INGEST_ISOLATED=YES is required");
   const raw = process.env.SUPABASE_DB_URL;
-  if (!raw) throw new Error("An explicit local SUPABASE_DB_URL is required");
+  if (!raw) throw new Error("An explicit isolated SUPABASE_DB_URL is required");
   let url;
   try { url = new URL(raw); } catch { throw new Error("Invalid database URL"); }
-  if (!["postgres:", "postgresql:"].includes(url.protocol)
-    || !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) {
-    throw new Error("RAG ingestion is restricted to a loopback database");
+  if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error("Invalid database protocol");
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+    && (process.env.NODE_ENV === "production" || process.env.RAG_INGEST_ALLOW_REMOTE_DEV !== "YES"
+      || !process.env.RAG_INGEST_EXPECTED_HOST || url.hostname !== process.env.RAG_INGEST_EXPECTED_HOST)) {
+    throw new Error("RAG ingestion is restricted to a loopback or explicitly verified development database");
   }
-  if (!process.env.RAG_EMBED_MODEL?.trim()) throw new Error("RAG_EMBED_MODEL is required");
+  if ((process.env.AI_PROVIDER === "ollama" && !process.env.RAG_EMBED_MODEL?.trim())
+    || (process.env.AI_PROVIDER !== "ollama" && !process.env.GEMINI_API_KEY?.trim()))
+    throw new Error("The selected embedding provider is not configured");
 }
 
 export async function ingestKnowledge() {
   verifyIsolatedDatabase();
-  const [{ OllamaEmbeddingProvider }, { PostgresKnowledgeRepository }] = await Promise.all([
-    import("../lib/rag/embedding.ts"), import("../lib/rag/repository.ts")
+  const [{ getEmbeddingProvider }, { PostgresKnowledgeRepository }] = await Promise.all([
+    import("../lib/rag/provider.ts"), import("../lib/rag/repository.ts")
   ]);
   const chunks = chunkKnowledgeDocuments(KNOWLEDGE_DOCUMENTS);
-  const provider = new OllamaEmbeddingProvider();
+  const provider = getEmbeddingProvider();
   const repository = new PostgresKnowledgeRepository();
   let changed = 0;
   for (let index = 0; index < chunks.length; index += 16) {

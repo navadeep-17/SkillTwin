@@ -17,6 +17,7 @@ jobs:
       - run: node --import tsx --test tests/env-configuration.test.mjs
       - run: node --conditions=react-server --import tsx --test tests/ai-gateway.test.mjs
       - run: node --conditions=react-server --import tsx --test tests/rag-mentor.test.mjs tests/rag-embedding.test.mjs
+      - run: node --conditions=react-server --import tsx --test tests/rag-gemini-embedding.test.mjs
       - run: node --import tsx --test tests/rag-ingest-safety.test.mjs
       - run: node --import tsx scripts/rag-evaluate-offline.mjs
       - run: node --check scripts/career-feature-qa.mjs

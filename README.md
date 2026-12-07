@@ -4,7 +4,7 @@
 
 # SkillTwin
 
-For the optional read-only RAG learning mentor, see [Phase 3 architecture and isolated setup](docs/engineering/RAG_ARCHITECTURE.md). It is disabled by default and requires a verified isolated pgvector database, a local 768-dimensional Ollama embedding model, and explicit environment configuration.
+For the optional read-only RAG learning mentor, see [RAG architecture and isolated setup](docs/engineering/RAG_ARCHITECTURE.md). It is disabled by default. Gemini generation and embeddings require no Ollama or Docker; a verified development Supabase database with pgvector and explicit credentials are required for live RAG.
 
 ### An evidence-backed adaptive learning agent that evolves as you do.
 
